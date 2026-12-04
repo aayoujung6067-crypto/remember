@@ -64,9 +64,12 @@ h2.late{color:var(--late)}
 .sheet{background:var(--paper);width:100%;max-width:560px;border-radius:28px 28px 0 0;padding:24px 22px calc(26px + env(safe-area-inset-bottom,0px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sheet h3{margin:0 0 4px;font-size:22px;font-weight:800;color:var(--clip-ink)}
 label{display:block;font-size:13px;font-weight:700;color:var(--mute);margin:16px 0 8px}
-textarea,input[type=datetime-local]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:13px}
-input[type=datetime-local]{height:52px;line-height:1.2;text-align:left}
-input[type=datetime-local]::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
+textarea,.sheet input[type=date],.sheet input[type=time]{display:block;width:100%;max-width:100%;min-width:0;-webkit-appearance:none;appearance:none;font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:13px}
+.dt{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;overflow:hidden}
+.dt>div{min-width:0}
+.dt small{display:block;font-size:12px;color:var(--mute);margin:0 0 4px 4px}
+.dt input{min-width:0;height:52px;line-height:1.2;text-align:left}
+.dt input::-webkit-date-and-time-value{text-align:left;min-height:1.4em}
 .sheet *{max-width:100%}
 textarea{min-height:100px;resize:vertical}
 .row{display:flex;gap:10px;align-items:center}
@@ -86,6 +89,7 @@ textarea{min-height:100px;resize:vertical}
 @keyframes pop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
 @media (prefers-reduced-motion:reduce){.banner.on{animation:none}.chk,.fab{transition:none}}
 button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.sheet textarea:focus-visible,.sheet input:focus-visible{outline-width:2px;outline-offset:0}
 </style>
 </head>
 <body>
@@ -112,8 +116,9 @@ button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px soli
     <h3>뭐라고 했어?</h3>
     <label for="f-text">내용</label>
     <textarea id="f-text" placeholder="예: 다음 주 토요일에 친구 생일이라 케이크 예약해야 해"></textarea>
-    <label for="f-when">알림 시간 (비워두면 알림 없음)</label>
-    <input type="datetime-local" id="f-when">
+    <label for="f-date">알림 시간 (비워두면 알림 없음)</label>
+    <div class="dt"><div><small>날짜</small><input type="date" id="f-date"></div><div><small>시간</small><input type="time" id="f-time"></div></div>
+    <button class="act" id="f-clear" type="button">알림 지우기</button>
     <label>사진</label>
     <div class="row">
       <label class="pick" for="f-photo" style="margin:0">사진 추가</label>
@@ -204,10 +209,11 @@ $('tabOpen').onclick=function(){tab='open';$('tabOpen').setAttribute('aria-press
 $('tabDone').onclick=function(){tab='done';$('tabDone').setAttribute('aria-pressed','true');$('tabOpen').setAttribute('aria-pressed','false');render()};
 
 /* sheet */
-function openSheet(){photo=null;$('f-text').value='';$('f-when').value='';$('f-pv').hidden=true;$('f-photo').value='';$('sheetBg').classList.add('on');setTimeout(function(){$('f-text').focus()},50)}
+function openSheet(){photo=null;$('f-text').value='';$('f-date').value='';$('f-time').value='';$('f-pv').hidden=true;$('f-photo').value='';$('sheetBg').classList.add('on');setTimeout(function(){$('f-text').focus()},50)}
 function closeSheet(){$('sheetBg').classList.remove('on')}
 $('fab').onclick=openSheet;$('f-cancel').onclick=closeSheet;
 $('sheetBg').onclick=function(e){if(e.target===this)closeSheet()};
+$('f-clear').onclick=function(){$('f-date').value='';$('f-time').value=''};
 $('f-photo').onchange=function(){
   var f=this.files&&this.files[0];if(!f)return;
   var img=new Image(),url=URL.createObjectURL(f);
@@ -224,7 +230,8 @@ $('f-photo').onchange=function(){
 $('f-save').onclick=function(){
   var t=$('f-text').value.trim();
   if(!t){toast('내용을 입력해 주세요.');return}
-  var w=$('f-when').value;
+  var dv=$('f-date').value,tv=$('f-time').value,w='';
+  if(dv||tv){var n=new Date();dv=dv||(n.getFullYear()+'-'+pad(n.getMonth()+1)+'-'+pad(n.getDate()));w=dv+'T'+(tv||'09:00')}
   items.push({id:uid(),text:t,when:w||null,photo:photo,done:false,alerted:false,created:Date.now()});
   if(save()){closeSheet();render();toast('저장했어요')}else{items.pop()}
 };
